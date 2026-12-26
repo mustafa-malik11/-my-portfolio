@@ -4276,3 +4276,43 @@ body:before {
         letter-spacing: 0.08em;
     }
 }
+
+/* Glass Lens Cursor */
+
+.custom-cursor-dot {
+    position: fixed;
+    top: 0;
+    left: 0;
+
+    width: 20px;
+    height: 20px;
+
+    border-radius: 50%;
+    background: #baff57;
+
+    pointer-events: none;
+    z-index: 999999;
+
+    transform: translate(-50%, -50%);
+
+    transition:
+        width 0.25s ease,
+        height 0.25s ease,
+        opacity 0.25s ease;
+
+    mix-blend-mode: difference;
+}
+
+.custom-cursor-dot.cursor-hover {
+    width: 40px;
+    height: 40px;
+
+    opacity: 0.95;
+    background: #baff57;
+}
+
+@media (hover: none) {
+    .custom-cursor-dot {
+        display: none;
+    }
+}

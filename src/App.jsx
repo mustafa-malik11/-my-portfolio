@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -528,7 +527,7 @@ function ProjectModal({ project, onClose }) {
                             onClick={() => setSelectedImage(null)}
                             aria-label="Close image preview"
                         >
-                            
+
                         </button>
 
                         <img
@@ -579,9 +578,54 @@ function ProjectModal({ project, onClose }) {
     );
 }
 
+function CustomCursor() {
+    const [position, setPosition] = useState({
+        x: -100,
+        y: -100
+    });
+
+    const [isHovering, setIsHovering] = useState(false);
+
+    useEffect(() => {
+        const handleMouseMove = (e) => {
+            setPosition({
+                x: e.clientX,
+                y: e.clientY
+            });
+
+            const target = e.target;
+
+            setIsHovering(
+                target instanceof Element &&
+                !!target.closest(
+                    'a, button, p, span, h1, h2, h3, h4, li, label, .project-card'
+                )
+            );
+        };
+
+        window.addEventListener('mousemove', handleMouseMove);
+
+        return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+        };
+    }, []);
+
+    return (
+        <div
+            className={`custom-cursor-dot ${isHovering ? 'cursor-hover' : ''}`}
+            style={{
+                left: position.x,
+                top: position.y
+            }}
+        />
+    );
+}
+
 export default function App() {
     const [selectedProject, setSelectedProject] = useState(null);
+
     return <>
+        <CustomCursor />
         <AnimatePresence>
             {selectedProject && (
                 <ProjectModal
