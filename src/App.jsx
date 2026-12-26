@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+    motion,
+    AnimatePresence,
+    useMotionValue,
+    useSpring
+} from 'framer-motion';
 
 import {
     ArrowDown,
@@ -246,9 +251,48 @@ const journey = [
 function Reveal() { useEffect(() => { const o = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); o.unobserve(e.target) } }), { threshold: .12 }); document.querySelectorAll('.reveal').forEach(x => o.observe(x)); return () => o.disconnect() }, []); return null }
 
 function Project({ p, i, onViewDetails }) {
+    const rotateX = useSpring(useMotionValue(0), {
+        stiffness: 180,
+        damping: 22
+    });
+
+    const rotateY = useSpring(useMotionValue(0), {
+        stiffness: 180,
+        damping: 22
+    });
+
+    const handlePointerMove = (e) => {
+        if (e.pointerType !== 'mouse') return;
+
+        const rect = e.currentTarget.getBoundingClientRect();
+
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+
+        rotateX.set(((centerY - y) / centerY) * 8);
+        rotateY.set(((x - centerX) / centerX) * 8);
+
+        e.currentTarget.style.setProperty('--spotlight-x', `${x}px`);
+        e.currentTarget.style.setProperty('--spotlight-y', `${y}px`);
+    };
+
+    const handlePointerLeave = () => {
+        rotateX.set(0);
+        rotateY.set(0);
+    };
     return (
         <motion.article
             className={`project-card ${p.tone}`}
+            style={{
+                rotateX,
+                rotateY,
+                transformPerspective: 1000
+            }}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
             initial={{ opacity: 0, y: 35 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.5 }}
@@ -259,7 +303,7 @@ function Project({ p, i, onViewDetails }) {
             }}
             whileHover={{ y: -8 }}
         >
-
+            <div className="project-card-spotlight" />
             <div className={`project-art project-art-${p.n}`}>
                 <div className="art-grid" />
                 <div className="art-orbit orbit-a" />

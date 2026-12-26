@@ -4316,3 +4316,46 @@ body:before {
         display: none;
     }
 }
+
+/* 3D Project Card Effect */
+
+.project-card {
+    position: relative;
+    transform-style: preserve-3d;
+    will-change: transform;
+}
+
+/* Dynamic Lime Spotlight */
+
+.project-card-spotlight {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+
+    background: radial-gradient(circle 280px at var(--spotlight-x, 50%) var(--spotlight-y, 50%),
+            rgba(186, 255, 87, 0.16),
+            transparent 75%);
+
+    opacity: 0;
+    pointer-events: none;
+    z-index: 5;
+
+    transition: opacity 0.3s ease;
+}
+
+.project-card:hover .project-card-spotlight {
+    opacity: 1;
+}
+
+/* Mobile: Disable 3D interaction */
+
+@media (hover: none),
+(pointer: coarse) {
+    .project-card {
+        transform: none !important;
+    }
+
+    .project-card-spotlight {
+        display: none;
+    }
+}
