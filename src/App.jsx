@@ -507,7 +507,7 @@ function ProjectModal({ project, onClose }) {
                                     aria-label={`View project image ${index + 1}`}
                                 >
                                     <img
-                                        src={image}
+                                        src={`${import.meta.env.BASE_URL}${image.replace(/^\/+/, '')}`}
                                         alt={`${project.title} preview ${index + 1}`}
                                     />
                                     <span>VIEW IMAGE ↗</span>
@@ -528,11 +528,11 @@ function ProjectModal({ project, onClose }) {
                             onClick={() => setSelectedImage(null)}
                             aria-label="Close image preview"
                         >
-                            ×
+                            
                         </button>
 
                         <img
-                            src={selectedImage}
+                            src={`${import.meta.env.BASE_URL}${selectedImage.replace(/^\/+/, '')}`}
                             alt="Enlarged project preview"
                             onClick={(e) => e.stopPropagation()}
                         />
@@ -594,7 +594,7 @@ export default function App() {
         <div className="ambient ambient-one" /><div className="ambient ambient-two" /><Navbar /><main>
             <section className="hero page-wrap" id="home"><div className="hero-copy"><div className="availability"><span className="pulse" /> OPEN TO LEARNING & COLLABORATION</div><div className="hero-kicker">COMPUTER SCIENCE / WEB DEVELOPMENT</div><h1>Building<br /><span className="hollow">ideas into</span><br /><span className="lime-text">digital reality.</span></h1><p className="hero-description">I’m <strong>Ghulam Mustafa Malik</strong>, a Computer Science student and web developer exploring the space where technology, creativity and problem-solving meet.</p><div className="hero-actions"><a className="button button-primary" href="#projects">Explore my work <ArrowUpRight size={16} /></a><a className="button button-ghost" href="#about">Get to know me <ArrowDown size={15} /></a></div><div className="hero-meta"><span>BASED IN PAKISTAN</span><i /><span>ALWAYS BUILDING</span></div></div><div className="hero-visual"><div className="scene-label label-top">INTERACTIVE OBJECT <span>✳</span></div><Scene />
                 <img
-                    src="/images/profile.png"
+                    src={`${import.meta.env.BASE_URL}images/profile.png`}
                     alt="Ghulam Mustafa"
                     className="hero-avatar"
                 />
