@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import emailjs from '@emailjs/browser';
+import { useEffect, useRef, useState } from 'react';
 import {
     motion,
     AnimatePresence,
@@ -8,6 +9,7 @@ import {
 
 import {
     ArrowDown,
+    ArrowUp,
     ArrowUpRight,
     Github,
     Linkedin,
@@ -248,7 +250,46 @@ const journey = [
     }
 ];
 
-function Reveal() { useEffect(() => { const o = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); o.unobserve(e.target) } }), { threshold: .12 }); document.querySelectorAll('.reveal').forEach(x => o.observe(x)); return () => o.disconnect() }, []); return null }
+function Reveal() {
+    useEffect(() => {
+        document.documentElement.classList.add('motion-ready');
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        if (
+                            entry.target.matches('.section, .contact-section')
+                        ) {
+                            entry.target.classList.add('section-entered');
+                        } else {
+                            entry.target.classList.add('visible');
+                        }
+
+                        observer.unobserve(entry.target);
+                    }
+                });
+            },
+            {
+                threshold: 0.12,
+                rootMargin: '0px 0px -50px 0px'
+            }
+        );
+
+        document
+            .querySelectorAll('.reveal, .section, .contact-section')
+            .forEach((element) => {
+                observer.observe(element);
+            });
+
+        return () => {
+            observer.disconnect();
+            document.documentElement.classList.remove('motion-ready');
+        };
+    }, []);
+
+    return null;
+}
 
 function Project({ p, i, onViewDetails }) {
     const rotateX = useSpring(useMotionValue(0), {
@@ -285,6 +326,7 @@ function Project({ p, i, onViewDetails }) {
     };
     return (
         <motion.article
+            layout
             className={`project-card ${p.tone}`}
             style={{
                 rotateX,
@@ -302,6 +344,11 @@ function Project({ p, i, onViewDetails }) {
                 ease: "easeOut"
             }}
             whileHover={{ y: -8 }}
+            exit={{
+                opacity: 0,
+                y: 25,
+                scale: 0.94
+            }}
         >
             <div className="project-card-spotlight" />
             <div className={`project-art project-art-${p.n}`}>
@@ -427,8 +474,22 @@ function Project({ p, i, onViewDetails }) {
                     <span>DESIGNED TO BUILD & LEARN</span>
 
                     <button
-                        className="project-details-button"
+                        className="project-details-button magnetic-button"
                         onClick={() => onViewDetails(p)}
+                        onPointerMove={(e) => {
+                            if (e.pointerType !== 'mouse') return;
+
+                            const rect = e.currentTarget.getBoundingClientRect();
+
+                            const x = e.clientX - rect.left - rect.width / 2;
+                            const y = e.clientY - rect.top - rect.height / 2;
+
+                            e.currentTarget.style.transform =
+                                `translate(${x * 0.18}px, ${y * 0.18}px)`;
+                        }}
+                        onPointerLeave={(e) => {
+                            e.currentTarget.style.transform = 'translate(0px, 0px)';
+                        }}
                     >
                         View Case Study
                         <ArrowUpRight size={16} />
@@ -665,10 +726,563 @@ function CustomCursor() {
     );
 }
 
+function MagneticButton({ href, className, children }) {
+    const handlePointerMove = (e) => {
+        if (e.pointerType !== 'mouse') return;
+
+        const rect = e.currentTarget.getBoundingClientRect();
+
+        const x = e.clientX - rect.left - rect.width / 2;
+        const y = e.clientY - rect.top - rect.height / 2;
+
+        e.currentTarget.style.transform =
+            `translate(${x * 0.18}px, ${y * 0.18}px)`;
+    };
+
+    const handlePointerLeave = (e) => {
+        e.currentTarget.style.transform = 'translate(0px, 0px)';
+    };
+
+    return (
+        <a
+            href={href}
+            className={className}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+        >
+            {children}
+        </a>
+    );
+}
+
+
+
+function TimelineCard({ x, i }) {
+    const rotateX = useSpring(useMotionValue(0), {
+        stiffness: 180,
+        damping: 22
+    });
+
+    const rotateY = useSpring(useMotionValue(0), {
+        stiffness: 180,
+        damping: 22
+    });
+
+    const handlePointerMove = (e) => {
+        if (e.pointerType !== 'mouse') return;
+
+        const rect = e.currentTarget.getBoundingClientRect();
+
+        const xPos = e.clientX - rect.left;
+        const yPos = e.clientY - rect.top;
+
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+
+        rotateX.set(((centerY - yPos) / centerY) * 6);
+        rotateY.set(((xPos - centerX) / centerX) * 6);
+
+        e.currentTarget.style.setProperty('--spotlight-x', `${xPos}px`);
+        e.currentTarget.style.setProperty('--spotlight-y', `${yPos}px`);
+    };
+
+    const handlePointerLeave = () => {
+        rotateX.set(0);
+        rotateY.set(0);
+    };
+
+    return (
+        <motion.div
+            className="timeline-item reveal"
+            style={{
+                rotateX,
+                rotateY,
+                transformPerspective: 1000
+            }}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+            initial={{ opacity: 0, x: 35 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{
+                duration: 0.65,
+                delay: i * 0.18
+            }}
+            whileHover={{ y: -5 }}
+        >
+            <div className="timeline-item-spotlight" />
+
+            <div className="timeline-marker">
+                <span>{String(i + 1).padStart(2, '0')}</span>
+            </div>
+
+            <div className="timeline-date">{x.date}</div>
+
+            <h3>{x.title}</h3>
+
+            <div className="timeline-place">{x.place}</div>
+
+            <p>{x.text}</p>
+
+            <div className="timeline-card-footer">
+                <span>LEARNING IN PROGRESS</span>
+                <span>↗</span>
+            </div>
+        </motion.div>
+    );
+}
+
+
+function AnimatedCounter({ value, suffix = '' }) {
+    const [count, setCount] = useState(0);
+    const [start, setStart] = useState(false);
+    const counterRef = useRef(null);
+
+    useEffect(() => {
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setStart(true);
+                    observer.disconnect();
+                }
+            },
+            { threshold: 0.5 }
+        );
+
+        if (counterRef.current) {
+            observer.observe(counterRef.current);
+        }
+
+        return () => observer.disconnect();
+    }, []);
+
+    useEffect(() => {
+        if (!start) return;
+
+        const duration = 1800;
+        const startTime = performance.now();
+
+        let frame;
+
+        const updateCounter = (currentTime) => {
+            const progress = Math.min(
+                (currentTime - startTime) / duration,
+                1
+            );
+
+            const eased = 1 - Math.pow(1 - progress, 4);
+
+            setCount(Math.floor(eased * value));
+
+            if (progress < 1) {
+                frame = requestAnimationFrame(updateCounter);
+            }
+        };
+
+        frame = requestAnimationFrame(updateCounter);
+
+        return () => cancelAnimationFrame(frame);
+    }, [start, value]);
+
+    return (
+        <span className="fact-number" ref={counterRef}>
+            {String(count).padStart(2, '0')}{suffix}
+        </span>
+    );
+}
+
+function ScrollProgress() {
+    const [progress, setProgress] = useState(0);
+
+    useEffect(() => {
+        const updateProgress = () => {
+            const scrollTop = window.scrollY;
+            const documentHeight =
+                document.documentElement.scrollHeight -
+                window.innerHeight;
+
+            const percentage = documentHeight > 0
+                ? (scrollTop / documentHeight) * 100
+                : 0;
+
+            setProgress(percentage);
+        };
+
+        window.addEventListener('scroll', updateProgress);
+        updateProgress();
+
+        return () => {
+            window.removeEventListener('scroll', updateProgress);
+        };
+    }, []);
+
+    return (
+        <div className="scroll-progress">
+            <div
+                className="scroll-progress-bar"
+                style={{ width: `${progress}%` }}
+            />
+        </div>
+    );
+}
+
+function BackToTop() {
+    const [visible, setVisible] = useState(false);
+
+    useEffect(() => {
+        const handleScroll = () => {
+            setVisible(window.scrollY > 400);
+        };
+
+        window.addEventListener('scroll', handleScroll);
+        handleScroll();
+
+        return () => {
+            window.removeEventListener('scroll', handleScroll);
+        };
+    }, []);
+
+    if (!visible) return null;
+
+    return (
+        <motion.button
+            className="back-to-top"
+            onClick={() =>
+                window.scrollTo({
+                    top: 0,
+                    behavior: 'smooth'
+                })
+            }
+            initial={{ opacity: 0, y: 20, scale: 0.8 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.8 }}
+            aria-label="Back to top"
+        >
+            <ArrowUp size={20} />
+        </motion.button>
+    );
+}
+
+function PageLoader() {
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setLoading(false);
+        }, 1800);
+
+        return () => clearTimeout(timer);
+    }, []);
+
+    return (
+        <AnimatePresence>
+            {loading && (
+                <motion.div
+                    className="page-loader"
+                    initial={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.8 }}
+                >
+                    <motion.div
+                        className="loader-content"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                    >
+                        <span className="loader-name">GM.</span>
+                        <span className="loader-text">
+                            BUILDING DIGITAL EXPERIENCES
+                        </span>
+                        <div className="loader-line">
+                            <motion.div
+                                initial={{ width: '0%' }}
+                                animate={{ width: '100%' }}
+                                transition={{ duration: 1.5 }}
+                            />
+                        </div>
+                    </motion.div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+    );
+}
+
+
+function GitHubShowcase() {
+    const [repos, setRepos] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        const controller = new AbortController();
+
+        const fetchRepositories = async () => {
+            try {
+                setLoading(true);
+                setError('');
+
+                const response = await fetch(
+                    'https://api.github.com/users/mustafa-malik11/repos?sort=updated&per_page=100',
+                    { signal: controller.signal }
+                );
+
+                if (!response.ok) {
+                    const details = await response.json().catch(() => ({}));
+
+                    throw new Error(
+                        `GitHub API Error ${response.status}: ${details.message || response.statusText
+                        }`
+                    );
+                }
+
+                const data = await response.json();
+
+                const publicRepos = data
+                    .filter((repo) => !repo.fork)
+                    .slice(0, 6);
+
+                setRepos(publicRepos);
+
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    console.error('GitHub Fetch Error:', err);
+                    setError(err.message);
+                }
+
+            } finally {
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        fetchRepositories();
+
+        return () => controller.abort();
+
+    }, []);
+
+
+    return (
+        <div className="github-showcase reveal">
+
+            <div className="github-showcase-heading">
+                <div>
+                    <span className="eyebrow">NOTES & EXPERIMENTS ON GITHUB</span>
+                    <h3>Latest repositories<span>.</span></h3>
+                </div>
+
+                <a
+                    href={profile.github}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="github-all-link"
+                >
+                    View All <ArrowUpRight size={16} />
+                </a>
+            </div>
+
+            {loading && (
+                <div className="github-message">
+                    Loading GitHub repositories...
+                </div>
+            )}
+
+            {error && (
+                <div className="github-message">
+                    {error}
+                </div>
+            )}
+
+            {!loading && !error && repos.length === 0 && (
+                <div className="github-message">
+                    No public repositories found.
+                </div>
+            )}
+
+            {!loading && !error && repos.length > 0 && (
+                <div className="github-repo-grid">
+                    {repos.map((repo) => (
+                        <a
+                            key={repo.id}
+                            href={repo.html_url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="github-repo-card"
+                        >
+                            <div className="github-repo-top">
+                                <Github size={20} />
+                                <ArrowUpRight size={17} />
+                            </div>
+
+                            <h4>{repo.name}</h4>
+
+                            <p>
+                                {repo.description || 'No description added yet.'}
+                            </p>
+
+                            <div className="github-repo-footer">
+                                <span>
+                                    <i />
+                                    {repo.language || 'Other'}
+                                </span>
+                                <span>★ {repo.stargazers_count}</span>
+                                <span>⑂ {repo.forks_count}</span>
+                            </div>
+                        </a>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+
+}
+
+
 export default function App() {
+
     const [selectedProject, setSelectedProject] = useState(null);
+    const [projectFilter, setProjectFilter] = useState('ALL');
+
+    const [contactForm, setContactForm] = useState({
+        from_name: '',
+        from_email: '',
+        subject: '',
+        message: ''
+    });
+
+    const [contactStatus, setContactStatus] = useState('');
+    const [isSending, setIsSending] = useState(false);
+
+    const visibleProjects = projects.filter((project) => {
+        if (projectFilter === 'ALL') return true;
+
+        if (projectFilter === 'ACADEMIC') {
+            return project.status === 'ACADEMIC PROJECT';
+        }
+
+        return project.cat.includes(projectFilter);
+    });
+    const aboutRotateX = useSpring(useMotionValue(0), {
+        stiffness: 180,
+        damping: 22
+    });
+
+    const aboutRotateY = useSpring(useMotionValue(0), {
+        stiffness: 180,
+        damping: 22
+    });
+
+    const avatarRotateX = useSpring(useMotionValue(0), {
+        stiffness: 120,
+        damping: 18
+    });
+
+    const avatarRotateY = useSpring(useMotionValue(0), {
+        stiffness: 120,
+        damping: 18
+    });
+
+    const handleAvatarMove = (e) => {
+        if (e.pointerType !== 'mouse') return;
+
+        const rect = e.currentTarget.getBoundingClientRect();
+
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+
+        avatarRotateX.set(((centerY - y) / centerY) * 7);
+        avatarRotateY.set(((x - centerX) / centerX) * 7);
+
+        e.currentTarget.style.setProperty(
+            '--avatar-spotlight-x',
+            `${x}px`
+        );
+
+        e.currentTarget.style.setProperty(
+            '--avatar-spotlight-y',
+            `${y}px`
+        );
+    };
+
+    const handleAvatarLeave = () => {
+        avatarRotateX.set(0);
+        avatarRotateY.set(0);
+    };
+
+
+    const handleAboutMove = (e) => {
+        if (e.pointerType !== 'mouse') return;
+
+        const rect = e.currentTarget.getBoundingClientRect();
+
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+
+        aboutRotateX.set(((centerY - y) / centerY) * 7);
+        aboutRotateY.set(((x - centerX) / centerX) * 7);
+
+        e.currentTarget.style.setProperty('--spotlight-x', `${x}px`);
+        e.currentTarget.style.setProperty('--spotlight-y', `${y}px`);
+    };
+
+    const handleAboutLeave = () => {
+        aboutRotateX.set(0);
+        aboutRotateY.set(0);
+    };
+
+
+    const handleContactChange = (e) => {
+        const { name, value } = e.target;
+
+        setContactForm((prev) => ({
+            ...prev,
+            [name]: value
+        }));
+    };
+
+    const handleContactSubmit = async (e) => {
+        e.preventDefault();
+
+        setIsSending(true);
+        setContactStatus('');
+
+        try {
+            await emailjs.send(
+                import.meta.env.VITE_EMAILJS_SERVICE_ID,
+                import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
+                contactForm,
+                import.meta.env.VITE_EMAILJS_PUBLIC_KEY
+            );
+
+            setContactStatus('success');
+
+            setContactForm({
+                from_name: '',
+                from_email: '',
+                subject: '',
+                message: ''
+            });
+
+        } catch (error) {
+            console.error('EmailJS Error:', error);
+            setContactStatus('error');
+
+        } finally {
+            setIsSending(false);
+        }
+    };
+
 
     return <>
+        <ScrollProgress />
+        <BackToTop />
+        <PageLoader />
         <CustomCursor />
         <AnimatePresence>
             {selectedProject && (
@@ -680,13 +1294,137 @@ export default function App() {
         </AnimatePresence>
 
         <div className="ambient ambient-one" /><div className="ambient ambient-two" /><Navbar /><main>
-            <section className="hero page-wrap" id="home"><div className="hero-copy"><div className="availability"><span className="pulse" /> OPEN TO LEARNING & COLLABORATION</div><div className="hero-kicker">COMPUTER SCIENCE / WEB DEVELOPMENT</div><h1>Building<br /><span className="hollow">ideas into</span><br /><span className="lime-text">digital reality.</span></h1><p className="hero-description">I’m <strong>Ghulam Mustafa Malik</strong>, a Computer Science student and web developer exploring the space where technology, creativity and problem-solving meet.</p><div className="hero-actions"><a className="button button-primary" href="#projects">Explore my work <ArrowUpRight size={16} /></a><a className="button button-ghost" href="#about">Get to know me <ArrowDown size={15} /></a></div><div className="hero-meta"><span>BASED IN PAKISTAN</span><i /><span>ALWAYS BUILDING</span></div></div><div className="hero-visual"><div className="scene-label label-top">INTERACTIVE OBJECT <span>✳</span></div><Scene />
-                <img
-                    src={`${import.meta.env.BASE_URL}images/profile.png`}
-                    alt="Ghulam Mustafa"
-                    className="hero-avatar"
-                />
-                <div className="scene-label label-bottom"> <span className="tiny-dot" /> MOVE YOUR CURSOR TO INTERACT</div><div className="floating-note note-left">CREATIVE<br /><b>×</b> LOGIC</div><div className="floating-note note-right">GM<span>.</span><small>PERSONAL UNIVERSE</small></div></div><a className="scroll-cue" href="#about"><span>SCROLL TO EXPLORE</span><ArrowDown size={14} /></a></section>
+
+            <section className="hero page-wrap" id="home">
+
+                <div className="hero-copy">
+
+                    <motion.div
+                        className="availability"
+                        initial={{ opacity: 0, y: 25, filter: 'blur(8px)' }}
+                        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                        transition={{ duration: 0.7, delay: 1.9 }}
+                    >
+                        <span className="pulse" />
+                        OPEN TO LEARNING & COLLABORATION
+                    </motion.div>
+
+                    <motion.div
+                        className="hero-kicker"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.7, delay: 2.05 }}
+                    >
+                        COMPUTER SCIENCE / WEB DEVELOPMENT
+                    </motion.div>
+
+                    <motion.h1
+                        initial={{ opacity: 0, y: 45, filter: 'blur(12px)' }}
+                        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                        transition={{
+                            duration: 1,
+                            delay: 2.15,
+                            ease: [0.22, 1, 0.36, 1]
+                        }}
+                    >
+                        Building<br />
+                        <span className="hollow">ideas into</span><br />
+                        <span className="lime-text">digital reality.</span>
+                    </motion.h1>
+
+                    <motion.p
+                        className="hero-description"
+                        initial={{ opacity: 0, y: 25 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8, delay: 2.4 }}
+                    >
+                        I’m <strong>Ghulam Mustafa Malik</strong>, a Computer Science
+                        student and web developer exploring the space where
+                        technology, creativity and problem-solving meet.
+                    </motion.p>
+
+                    <motion.div
+                        className="hero-actions"
+                        initial={{ opacity: 0, y: 25 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.8, delay: 2.6 }}
+                    >
+                        <MagneticButton
+                            className="button button-primary magnetic-button"
+                            href="#projects"
+                        >
+                            Explore my work <ArrowUpRight size={16} />
+                        </MagneticButton>
+
+                        <MagneticButton
+                            className="button button-ghost magnetic-button"
+                            href="#about"
+                        >
+                            Get to know me <ArrowDown size={15} />
+                        </MagneticButton>
+                    </motion.div>
+
+                    <motion.div
+                        className="hero-meta"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.8, delay: 2.85 }}
+                    >
+                        <span>BASED IN PAKISTAN</span>
+                        <i />
+                        <span>ALWAYS BUILDING</span>
+                    </motion.div>
+
+                </div>
+
+                <div
+                    className="hero-visual"
+                    onPointerMove={handleAvatarMove}
+                    onPointerLeave={handleAvatarLeave}
+                >
+                    <div className="scene-label label-top">
+                        INTERACTIVE OBJECT <span>✳</span>
+                    </div>
+
+                    <Scene />
+
+                    <motion.div
+                        className="hero-avatar-tilt"
+                        style={{
+                            rotateX: avatarRotateX,
+                            rotateY: avatarRotateY,
+                            transformPerspective: 1000
+                        }}
+                    >
+                        <img
+                            src={`${import.meta.env.BASE_URL}images/profile.png`}
+                            alt="Ghulam Mustafa"
+                            className="hero-avatar"
+                        />
+                    </motion.div>
+
+                    <div className="scene-label label-bottom">
+                        <span className="tiny-dot" />
+                        MOVE YOUR CURSOR TO INTERACT
+                    </div>
+
+                    <div className="floating-note note-left">
+                        CREATIVE<br /><b>×</b> LOGIC
+                    </div>
+
+                    <div className="floating-note note-right">
+                        GM<span>.</span>
+                        <small>PERSONAL UNIVERSE</small>
+                    </div>
+                </div>
+
+                <a className="scroll-cue" href="#about">
+                    <span>SCROLL TO EXPLORE</span>
+                    <ArrowDown size={14} />
+                </a>
+
+            </section>
+
 
             <section className="section page-wrap" id="about">
                 <SectionHeading
@@ -697,7 +1435,18 @@ export default function App() {
                 />
 
                 <div className="about-layout">
-                    <div className="about-feature reveal">
+                    <motion.div
+                        className="about-feature reveal"
+
+                        style={{
+                            rotateX: aboutRotateX,
+                            rotateY: aboutRotateY,
+                            transformPerspective: 1000
+                        }}
+                        onPointerMove={handleAboutMove}
+                        onPointerLeave={handleAboutLeave}
+                    >
+                        <div className="about-feature-spotlight" />
                         <div className="feature-top">
                             <span>ABOUT / GM</span>
                             <Sparkles size={17} />
@@ -719,7 +1468,7 @@ export default function App() {
                             <span>CREATIVE MINDSET</span>
                             <span>01 / 06</span>
                         </div>
-                    </div>
+                    </motion.div>
 
                     <div className="about-content reveal">
                         <div className="about-status">
@@ -760,32 +1509,53 @@ export default function App() {
                         </div>
 
                         <a
-                            className="text-link"
+                            className="text-link magnetic-button"
                             href={profile.github}
                             target="_blank"
                             rel="noreferrer"
+                            onPointerMove={(e) => {
+                                if (e.pointerType !== 'mouse') return;
+
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                const x = e.clientX - rect.left - rect.width / 2;
+                                const y = e.clientY - rect.top - rect.height / 2;
+
+                                e.currentTarget.style.transform =
+                                    `translate(${x * 0.18}px, ${y * 0.18}px)`;
+                            }}
+                            onPointerLeave={(e) => {
+                                e.currentTarget.style.transform = 'translate(0px, 0px)';
+                            }}
                         >
                             Explore my GitHub <ArrowUpRight size={15} />
                         </a>
                     </div>
                 </div>
 
+
                 <div className="fact-strip reveal">
                     <div>
-                        <span className="fact-number">01</span>
-                        <span className="fact-label">COMPUTER SCIENCE STUDENT</span>
+                        <AnimatedCounter value={1} />
+                        <span className="fact-label">
+                            COMPUTER SCIENCE STUDENT
+                        </span>
                     </div>
 
                     <div>
-                        <span className="fact-number">06+</span>
-                        <span className="fact-label">TECH & CREATIVE INTERESTS</span>
+                        <AnimatedCounter value={6} suffix="+" />
+                        <span className="fact-label">
+                            TECH & CREATIVE INTERESTS
+                        </span>
                     </div>
 
                     <div>
                         <span className="fact-number">∞</span>
-                        <span className="fact-label">THINGS LEFT TO EXPLORE</span>
+                        <span className="fact-label">
+                            THINGS LEFT TO EXPLORE
+                        </span>
                     </div>
                 </div>
+
             </section>
 
 
@@ -797,38 +1567,16 @@ export default function App() {
                     description="A practical mix of programming, web technologies and creative interests. I keep improving these skills through coursework and hands-on work."
                 />
 
+
                 <div className="skills-grid">
                     {skills.map(({ icon: Icon, title, items }, i) => (
-                        <motion.div
-                            className="skill-card"
+                        <SkillCard
                             key={title}
-                            initial={{ opacity: 0, y: 30 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true, amount: 0.2 }}
-                            transition={{ duration: 0.55, delay: i * 0.08 }}
-                            whileHover={{ y: -8 }}
-                        >
-                            <div className="skill-card-top">
-                                <div className="skill-icon">
-                                    <Icon size={23} />
-                                </div>
-                                <span className="skill-count">0{i + 1}</span>
-                            </div>
-
-                            <div className="skill-card-content">
-                                <h3>{title}</h3>
-                                <p>{items}</p>
-                            </div>
-
-                            <div className="skill-card-bottom">
-                                <span>EXPLORING & BUILDING</span>
-                                <span className="skill-arrow">↗</span>
-                            </div>
-
-                            <div className="skill-line">
-                                <span />
-                            </div>
-                        </motion.div>
+                            Icon={Icon}
+                            title={title}
+                            items={items}
+                            i={i}
+                        />
                     ))}
                 </div>
 
@@ -838,54 +1586,415 @@ export default function App() {
                 </div>
             </section>
 
-            <section className="section page-wrap" id="projects"><SectionHeading number="03" eyebrow="SELECTED WORK & BUILDS" title={<>Ideas, meet<br /><span className="muted-title">implementation.</span></>} description="A selection of academic and personal software projects. Some are ongoing builds, so the descriptions focus on their goals and technologies." /><div className="projects-grid">{projects.map((p, i) => (
-                <Project
-                    key={p.n}
-                    p={p}
-                    i={i}
-                    onViewDetails={setSelectedProject}
-                />
-            ))}</div><div className="projects-cta reveal"><span>MORE CODE, NOTES & EXPERIMENTS ON GITHUB</span><a href={profile.github} target="_blank" rel="noreferrer">Visit GitHub <ArrowUpRight size={15} /></a></div></section>
-            <section className="section page-wrap" id="journey"><SectionHeading number="04" eyebrow="THE LEARNING JOURNEY" title={<>In progress.<br /><span className="muted-title">On purpose.</span></>} description="A journey shaped by education, experimentation and the decision to keep learning beyond the classroom." /><div className="journey-layout"><div className="journey-intro reveal"><GraduationCap size={29} /><div className="journey-big">Learn.<br />Build.<br /><span>Repeat.</span></div><p>Every new concept is a chance to create something better than yesterday.</p></div><div className="timeline">{journey.map((x, i) => <div className="timeline-item reveal" key={x.title}><div className="timeline-marker">{String(i + 1).padStart(2, '0')}</div><div className="timeline-date">{x.date}</div><h3>{x.title}</h3><div className="timeline-place">{x.place}</div><p>{x.text}</p></div>)}</div></div></section>
-            <section className="contact-section page-wrap" id="contact"><div className="contact-panel reveal"><div className="contact-glow" /><div className="eyebrow">05 / LET’S CONNECT</div><h2>Have a good<br />idea? <span>Let’s build.</span></h2><p>Whether it’s a project, a collaboration or a conversation about technology, I’d be glad to connect.</p><div className="contact-actions"><a className="button button-primary" href={profile.linkedin} target="_blank" rel="noreferrer">Connect on LinkedIn <ArrowUpRight size={16} /></a><a className="button button-ghost" href={profile.github} target="_blank" rel="noreferrer">Follow on GitHub <Github size={16} /></a></div><div className="contact-watermark">GM.</div></div></section></main>
-        <footer className="footer page-wrap"><a className="brand" href="#home">GM<span>.</span></a><span>DESIGNED & BUILT WITH CURIOSITY · © {new Date().getFullYear()} GHULAM MUSTAFA MALIK</span>
-            <div className="footer-socials">
-                <a href={profile.github} aria-label="GitHub"
-                    target="_blank" rel="noreferrer">
-                    <Github size={18} />
-                </a>
+            <section className="section page-wrap" id="projects"><SectionHeading number="03" eyebrow="SELECTED WORK & BUILDS" title={<>Ideas, meet<br /><span className="muted-title">implementation.</span></>} description="A selection of academic and personal software projects. Some are ongoing builds, so the descriptions focus on their goals and technologies." />
+                <div className="project-filters reveal" role="group" aria-label="Filter projects">
+                    {[
+                        ['ALL', 'All Projects'],
+                        ['ACADEMIC', 'Academic'],
+                        ['ANDROID', 'Android'],
+                        ['DESKTOP', 'Desktop']
+                    ].map(([value, label]) => (
+                        <button
+                            key={value}
+                            type="button"
+                            className={`project-filter-button ${projectFilter === value ? 'active' : ''
+                                }`}
+                            onClick={() => setProjectFilter(value)}
+                            aria-pressed={projectFilter === value}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
 
-                <a href={profile.linkedin} aria-label="LinkedIn"
-                    target="_blank" rel="noreferrer">
-                    <Linkedin size={18} />
-                </a>
+                <div className="projects-grid">
+                    <AnimatePresence initial={false}>
+                        {visibleProjects.map((p, i) => (
+                            <Project
+                                key={p.n}
+                                p={p}
+                                i={i}
+                                onViewDetails={setSelectedProject}
+                            />
+                        ))}
+                    </AnimatePresence>
+                </div>
+                <div className="projects-cta reveal">
+                    <span>MORE CODE, NOTES & EXPERIMENTS ON GITHUB</span>
+                    <a href={profile.github} target="_blank" rel="noreferrer">
+                        Visit GitHub <ArrowUpRight size={15} />
+                    </a>
+                </div>
+                <GitHubShowcase />
+            </section>
 
-                <a
-                    href="https://www.facebook.com/ghulammustafa.km"
-                    aria-label="Facebook"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    <Facebook size={18} />
-                </a>
+            <section className="section page-wrap" id="journey">
+                <SectionHeading number="04" eyebrow="THE LEARNING JOURNEY" title={<>In progress.<br />
+                    <span className="muted-title">On purpose.</span>
+                </>}
+                    description="A journey shaped by education, experimentation and the decision to keep learning beyond the classroom." /><div className="journey-layout"><div className="journey-intro reveal"><GraduationCap size={29} /><div className="journey-big">Learn.<br />Build.<br /><span>Repeat.</span></div><p>Every new concept is a chance to create something better than yesterday.</p></div>
+                    <div className="timeline">
+                        {journey.map((x, i) => (
+                            <TimelineCard
+                                key={x.title}
+                                x={x}
+                                i={i}
+                            />
+                        ))}
+                    </div>
+                </div>
+            </section>
 
-                <a
-                    href="https://www.instagram.com/gh_mustafa_11/"
-                    aria-label="Instagram"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    <Instagram size={18} />
-                </a>
+            <section className="contact-section page-wrap" id="contact">
+                <div className="contact-panel reveal">
 
-                <a
-                    href="https://www.tiktok.com/@malikkm11"
-                    aria-label="TikTok"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    <Music2 size={18} />
-                </a>
+                    <div className="contact-glow" />
+
+                    <div className="contact-layout">
+
+                        {/* LEFT SIDE */}
+                        <div className="contact-info">
+
+                            <div className="eyebrow">05 / LET’S CONNECT</div>
+
+                            <h2>
+                                Have a good<br />
+                                idea? <span>Let’s build.</span>
+                            </h2>
+
+                            <p>
+                                Whether it’s a project, a collaboration or a
+                                conversation about technology, I’d be glad to connect.
+                                Send me a message and let's talk.
+                            </p>
+
+                            <div className="contact-actions">
+
+                                <a
+                                    className="button button-primary magnetic-button"
+                                    href={profile.linkedin}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    onPointerMove={(e) => {
+                                        if (e.pointerType !== 'mouse') return;
+                                        const rect = e.currentTarget.getBoundingClientRect();
+                                        const x = e.clientX - rect.left - rect.width / 2;
+                                        const y = e.clientY - rect.top - rect.height / 2;
+                                        e.currentTarget.style.transform =
+                                            `translate(${x * 0.18}px, ${y * 0.18}px)`;
+                                    }}
+                                    onPointerLeave={(e) => {
+                                        e.currentTarget.style.transform = 'translate(0px, 0px)';
+                                    }}
+                                >
+                                    Connect on LinkedIn <ArrowUpRight size={16} />
+                                </a>
+
+                                <a
+                                    className="button button-ghost magnetic-button"
+                                    href={profile.github}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    onPointerMove={(e) => {
+                                        if (e.pointerType !== 'mouse') return;
+                                        const rect = e.currentTarget.getBoundingClientRect();
+                                        const x = e.clientX - rect.left - rect.width / 2;
+                                        const y = e.clientY - rect.top - rect.height / 2;
+                                        e.currentTarget.style.transform =
+                                            `translate(${x * 0.18}px, ${y * 0.18}px)`;
+                                    }}
+                                    onPointerLeave={(e) => {
+                                        e.currentTarget.style.transform = 'translate(0px, 0px)';
+                                    }}
+                                >
+                                    Follow on GitHub <Github size={16} />
+                                </a>
+
+                            </div>
+                        </div>
+
+                        {/* RIGHT SIDE: CONTACT FORM */}
+                        <form className="contact-form" onSubmit={handleContactSubmit}>
+
+                            <div className="contact-form-heading">
+                                <span className="contact-form-label">GET IN TOUCH</span>
+                                <h3>Send a message <span>↗</span></h3>
+                                <p>Have something in mind? Write to me.</p>
+                            </div>
+
+                            <div className="contact-input-row">
+
+                                <div className="contact-field">
+                                    <label htmlFor="contact-name">YOUR NAME</label>
+                                    <input
+                                        id="contact-name"
+                                        type="text"
+                                        name="from_name"
+                                        placeholder="Enter your name"
+                                        value={contactForm.from_name}
+                                        onChange={handleContactChange}
+                                        required
+                                    />
+                                </div>
+
+                                <div className="contact-field">
+                                    <label htmlFor="contact-email">YOUR EMAIL</label>
+                                    <input
+                                        id="contact-email"
+                                        type="email"
+                                        name="from_email"
+                                        placeholder="Enter your email"
+                                        value={contactForm.from_email}
+                                        onChange={handleContactChange}
+                                        required
+                                    />
+                                </div>
+
+                            </div>
+
+                            <div className="contact-field">
+                                <label htmlFor="contact-subject">SUBJECT</label>
+                                <input
+                                    id="contact-subject"
+                                    type="text"
+                                    name="subject"
+                                    placeholder="What is this about?"
+                                    value={contactForm.subject}
+                                    onChange={handleContactChange}
+                                    required
+                                />
+                            </div>
+
+                            <div className="contact-field">
+                                <label htmlFor="contact-message">YOUR MESSAGE</label>
+                                <textarea
+                                    id="contact-message"
+                                    name="message"
+                                    placeholder="Write your message here..."
+                                    rows="5"
+                                    value={contactForm.message}
+                                    onChange={handleContactChange}
+                                    required
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                className="contact-submit"
+                                disabled={isSending}
+                            >
+                                {isSending ? 'SENDING MESSAGE...' : 'SEND MESSAGE'}
+                                <ArrowUpRight size={17} />
+                            </button>
+
+                            {contactStatus === 'success' && (
+                                <div className="contact-feedback success">
+                                    <span>✓</span> Your message has been sent successfully!
+                                </div>
+                            )}
+
+                            {contactStatus === 'error' && (
+                                <div className="contact-feedback error">
+                                    Unable to send your message. Please try again.
+                                </div>
+                            )}
+
+                        </form>
+
+                    </div>
+
+                    <div className="contact-watermark">GM.</div>
+
+                </div>
+            </section>
+        </main>
+
+
+        <footer className="footer page-wrap">
+
+            <div className="footer-main">
+
+                <div className="footer-brand-area">
+                    <a className="brand footer-logo" href="#home">
+                        GM<span>.</span>
+                    </a>
+
+                    <p className="footer-tagline">
+                        Building ideas into digital experiences.
+                    </p>
+
+                    <span className="footer-availability">
+                        <span className="footer-status-dot" />
+                        OPEN TO LEARNING & COLLABORATION
+                    </span>
+                </div>
+
+                <div className="footer-social-area">
+
+                    <span className="footer-social-heading">
+                        FIND ME ONLINE
+                    </span>
+
+                    <div className="footer-socials">
+
+                        <a href={profile.github} aria-label="GitHub"
+                            target="_blank" rel="noreferrer">
+                            <Github size={18} />
+                        </a>
+
+                        <a href={profile.linkedin} aria-label="LinkedIn"
+                            target="_blank" rel="noreferrer">
+                            <Linkedin size={18} />
+                        </a>
+
+                        <a href="https://www.facebook.com/ghulammustafa.km"
+                            aria-label="Facebook" target="_blank"
+                            rel="noopener noreferrer">
+                            <Facebook size={18} />
+                        </a>
+
+                        <a href="https://www.instagram.com/gh_mustafa_11/"
+                            aria-label="Instagram" target="_blank"
+                            rel="noopener noreferrer">
+                            <Instagram size={18} />
+                        </a>
+
+                        <a href="https://www.tiktok.com/@malikkm11"
+                            aria-label="TikTok" target="_blank"
+                            rel="noopener noreferrer">
+                            <Music2 size={18} />
+                        </a>
+
+                    </div>
+
+                    <a className="footer-contact-link" href="#contact">
+                        LET'S TALK <ArrowUpRight size={14} />
+                    </a>
+
+                </div>
+
             </div>
-        </footer><Reveal /></>
+
+            <div className="footer-bottom">
+
+                <span>
+                    © {new Date().getFullYear()} GHULAM MUSTAFA MALIK
+                </span>
+
+                <span className="footer-built">
+                    DESIGNED & BUILT WITH CURIOSITY
+                </span>
+
+                <a href="#home" className="footer-top-link">
+                    BACK TO TOP <ArrowUp size={14} />
+                </a>
+
+            </div>
+
+        </footer>
+
+        <Reveal /></>
+}
+
+
+function SkillCard({ Icon, title, items, i }) {
+    const rotateX = useSpring(useMotionValue(0), {
+        stiffness: 180,
+        damping: 22
+    });
+
+    const rotateY = useSpring(useMotionValue(0), {
+        stiffness: 180,
+        damping: 22
+    });
+
+    const technologies = items.split('·').map(item => item.trim());
+
+    const handlePointerMove = (e) => {
+        if (e.pointerType !== 'mouse') return;
+
+        const rect = e.currentTarget.getBoundingClientRect();
+
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+
+        const centerX = rect.width / 2;
+        const centerY = rect.height / 2;
+
+        rotateX.set(((centerY - y) / centerY) * 7);
+        rotateY.set(((x - centerX) / centerX) * 7);
+
+        e.currentTarget.style.setProperty('--spotlight-x', `${x}px`);
+        e.currentTarget.style.setProperty('--spotlight-y', `${y}px`);
+    };
+
+    const handlePointerLeave = () => {
+        rotateX.set(0);
+        rotateY.set(0);
+    };
+
+    return (
+        <motion.div
+            className="skill-card"
+            style={{
+                rotateX,
+                rotateY,
+                transformPerspective: 1000
+            }}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.2 }}
+            transition={{ duration: 0.55, delay: i * 0.08 }}
+            whileHover={{ y: -8 }}
+        >
+            <div className="skill-card-spotlight" />
+
+            <div className="skill-card-top">
+                <div className="skill-icon">
+                    <Icon size={23} />
+                </div>
+
+                <span className="skill-count">
+                    0{i + 1}
+                </span>
+            </div>
+
+            <div className="skill-card-content">
+                <h3>{title}</h3>
+
+                <div className="skill-tech-list">
+                    {technologies.map((tech, index) => (
+                        <motion.span
+                            key={tech}
+                            className="skill-tech-chip"
+                            initial={{ opacity: 0, scale: 0.8 }}
+                            whileInView={{ opacity: 1, scale: 1 }}
+                            viewport={{ once: true }}
+                            transition={{
+                                duration: 0.35,
+                                delay: (i * 0.08) + (index * 0.07)
+                            }}
+                            whileHover={{
+                                y: -4,
+                                scale: 1.06
+                            }}
+                        >
+                            {tech}
+                        </motion.span>
+                    ))}
+                </div>
+            </div>
+
+            <div className="skill-card-bottom">
+                <span>EXPLORING & BUILDING</span>
+                <span className="skill-arrow">↗</span>
+            </div>
+
+            <div className="skill-line">
+                <span />
+            </div>
+        </motion.div>
+    );
 }
