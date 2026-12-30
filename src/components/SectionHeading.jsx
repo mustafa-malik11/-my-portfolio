@@ -1,5 +1,5 @@
 
-import { motion } from 'framer-motion';
+import { m } from 'framer-motion';
 
 export default function SectionHeading({
     number,
@@ -14,7 +14,7 @@ export default function SectionHeading({
                     <span>{number}</span> / {eyebrow}
                 </div>
 
-                <motion.div
+                <m.div
                     initial="hidden"
                     whileInView="visible"
                     viewport={{ once: true, amount: 0.6 }}
@@ -27,7 +27,7 @@ export default function SectionHeading({
                         }
                     }}
                 >
-                    <motion.h2
+                    <m.h2
                         variants={{
                             hidden: {
                                 opacity: 0,
@@ -46,12 +46,12 @@ export default function SectionHeading({
                         }}
                     >
                         {title}
-                    </motion.h2>
-                </motion.div>
+                    </m.h2>
+                </m.div>
             </div>
 
             {description && (
-                <motion.p
+                <m.p
                     className="section-description"
                     initial={{ opacity: 0, y: 25 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -59,7 +59,7 @@ export default function SectionHeading({
                     transition={{ duration: 0.8, delay: 0.25 }}
                 >
                     {description}
-                </motion.p>
+                </m.p>
             )}
         </div>
     );
