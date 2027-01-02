@@ -5568,3 +5568,137 @@ html {
         line-height: 1.7;
     }
 }
+
+/* DEVELOPER TERMINAL */
+
+.terminal-section {
+    padding-top: 100px;
+    padding-bottom: 100px;
+    position: relative;
+}
+
+.terminal-window {
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid #baff5730;
+    border-radius: 16px;
+    background: #0b0e0a;
+    box-shadow: 0 20px 70px #00000055;
+}
+
+.terminal-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 16px 20px;
+    background: #151a12;
+    border-bottom: 1px solid #ffffff12;
+    color: #a3a3a3;
+    font-size: 12px;
+    font-family: monospace;
+}
+
+.terminal-dots {
+    display: flex;
+    gap: 7px;
+}
+
+.terminal-dots span {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ff5f57;
+}
+
+.terminal-dots span:nth-child(2) {
+    background: #febc2e;
+}
+
+.terminal-dots span:nth-child(3) {
+    background: #28c840;
+}
+
+.terminal-body {
+    min-height: 280px;
+    padding: 25px;
+    color: #d4d4d4;
+    font-family: 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.8;
+}
+
+.terminal-welcome {
+    margin-bottom: 22px;
+    color: #a3a3a3;
+}
+
+.terminal-welcome p {
+    margin: 3px 0;
+}
+
+.terminal-welcome strong {
+    color: var(--lime);
+}
+
+.terminal-output p {
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+}
+
+.terminal-prompt {
+    color: var(--lime);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.terminal-input-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.terminal-input-line input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--lime);
+    font: inherit;
+    caret-color: var(--lime);
+}
+
+.terminal-input-line input::placeholder {
+    color: #666;
+}
+
+
+.terminal-output pre {
+    margin: 8px 0 18px 0;
+    padding-left: 2px;
+    color: #baff57;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.terminal-output {
+    animation: terminalFadeIn 0.3s ease;
+}
+
+@keyframes terminalFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(5px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

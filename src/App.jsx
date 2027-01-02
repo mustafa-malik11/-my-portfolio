@@ -1,3 +1,4 @@
+import DeveloperTerminal from './components/DeveloperTerminal';
 import emailjs from '@emailjs/browser';
 import { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import {
@@ -1732,6 +1733,7 @@ export default function App() {
                         </div>
                     </section>
 
+                    <DeveloperTerminal />
                     <section className="contact-section page-wrap" id="contact">
                         <div className="contact-panel reveal">
 
