@@ -1322,7 +1322,8 @@ export default function App() {
     const heroRef = useRef(null);
     const { scrollYProgress } = useScroll({
         target: heroRef,
-        offset: ['start start', 'end start']
+        offset: ['start start', 'end start'],
+        layoutEffect: false
     });
 
     const sceneY = useTransform(

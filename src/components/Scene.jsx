@@ -5,6 +5,15 @@ import { useRef } from 'react'; import *as THREE from 'three';
 function Core() {
     const ref = useRef();
     const lightRef = useRef();
+    const materialRef = useRef();
+
+    const purple = new THREE.Color('#a78bfa');
+    const lime = new THREE.Color('#baff57');
+    const cyan = new THREE.Color('#67e8f9');
+
+    const targetColor = useRef(
+        new THREE.Color('#baff57')
+    );
 
     useFrame((s, d) => {
         if (!ref.current) return;
@@ -34,6 +43,26 @@ function Core() {
                 2.5
             );
         }
+        const pointerX = THREE.MathUtils.clamp(s.pointer.x, -1, 1);
+
+        if (pointerX < 0) {
+            targetColor.current.copy(purple).lerp(
+                lime,
+                pointerX + 1
+            );
+        } else {
+            targetColor.current.copy(lime).lerp(
+                cyan,
+                pointerX
+            );
+        }
+
+        if (materialRef.current) {
+            materialRef.current.color.lerp(
+                targetColor.current,
+                d * 3
+            );
+        }
     });
 
     return (
@@ -52,6 +81,7 @@ function Core() {
             <mesh ref={ref} scale={1.55}>
                 <icosahedronGeometry args={[1, 3]} />
                 <MeshDistortMaterial
+                    ref={materialRef}
                     color="#baff57"
                     roughness={0.18}
                     metalness={0.68}
