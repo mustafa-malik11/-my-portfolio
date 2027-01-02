@@ -1,9 +1,49 @@
-
-import { useState } from 'react';
-
+import { useState, useRef, useEffect } from 'react';
 export default function DeveloperTerminal() {
     const [command, setCommand] = useState('');
     const [history, setHistory] = useState([]);
+    const [historyIndex, setHistoryIndex] = useState(-1);
+    const terminalBodyRef = useRef(null);
+
+    const handleKeyDown = (e) => {
+        if (e.key === 'ArrowUp') {
+            e.preventDefault();
+
+            setHistoryIndex((prevIndex) => {
+                const nextIndex = Math.min(
+                    prevIndex + 1,
+                    history.length - 1
+                );
+
+                if (history.length > 0) {
+                    setCommand(
+                        history[history.length - 1 - nextIndex].command
+                    );
+                }
+
+                return nextIndex;
+            });
+        }
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+
+            setHistoryIndex((prevIndex) => {
+                if (prevIndex <= 0) {
+                    setCommand('');
+                    return -1;
+                }
+
+                const nextIndex = prevIndex - 1;
+
+                setCommand(
+                    history[history.length - 1 - nextIndex].command
+                );
+
+                return nextIndex;
+            });
+        }
+    };
 
     const commands = {
         help: `Available commands:
@@ -53,6 +93,13 @@ Visit the Contact section to send me a message.`,
         resume: 'Downloading resume...'
     };
 
+    useEffect(() => {
+        if (terminalBodyRef.current) {
+            terminalBodyRef.current.scrollTop =
+                terminalBodyRef.current.scrollHeight;
+        }
+    }, [history]);
+
     const handleCommand = (e) => {
         e.preventDefault();
 
@@ -86,6 +133,7 @@ Visit the Contact section to send me a message.`,
             }
         ]);
 
+        setHistoryIndex(-1);
         setCommand('');
     };
 
@@ -102,7 +150,7 @@ Visit the Contact section to send me a message.`,
                     <span>developer@portfolio:~</span>
                 </div>
 
-                <div className="terminal-body">
+                <div className="terminal-body" ref={terminalBodyRef}>
 
                     <div className="terminal-welcome">
                         <p>Welcome to my developer terminal.</p>
@@ -133,6 +181,7 @@ Visit the Contact section to send me a message.`,
                         <input
                             value={command}
                             onChange={(e) => setCommand(e.target.value)}
+                            onKeyDown={handleKeyDown}
                             placeholder="type a command..."
                             autoComplete="off"
                             spellCheck="false"

@@ -5567,6 +5567,34 @@ html {
         align-items: flex-start;
         line-height: 1.7;
     }
+
+    .terminal-section {
+        padding-top: 60px;
+        padding-bottom: 60px;
+    }
+
+    .terminal-body {
+        padding: 16px;
+        font-size: 11px;
+        max-height: 350px;
+    }
+
+    .terminal-header {
+        padding: 13px 15px;
+        font-size: 11px;
+    }
+
+    .terminal-input-line {
+        gap: 6px;
+    }
+
+    .terminal-input-line input {
+        font-size: 11px;
+    }
+
+    .terminal-output pre {
+        font-size: 10px;
+    }
 }
 
 /* DEVELOPER TERMINAL */
@@ -5627,6 +5655,9 @@ html {
     font-family: 'Courier New', monospace;
     font-size: 13px;
     line-height: 1.8;
+    max-height: 350px;
+    overflow-y: auto;
+    scroll-behavior: smooth;
 }
 
 .terminal-welcome {
