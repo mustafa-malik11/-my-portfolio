@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from 'react';
-import { Menu, X, ArrowUpRight } from 'lucide-react';
+import { Menu, X, ArrowUpRight, Download } from 'lucide-react';
 
 export default function Navbar() {
     const [open, setOpen] = useState(false);
@@ -65,6 +65,16 @@ export default function Navbar() {
                     </a>
                 ))}
             </div>
+
+
+            <a
+                className="nav-resume magnetic-button"
+                href={`${import.meta.env.BASE_URL}Ghulam_Mustafa_Malik_Resume.pdf`}
+                download
+                onClick={() => setOpen(false)}
+            >
+                Resume <Download size={14} />
+            </a>
 
             <a
                 className="nav-contact magnetic-button"

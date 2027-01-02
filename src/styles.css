@@ -140,6 +140,25 @@ body:before {
     font-weight: 800
 }
 
+.nav-resume {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 14px;
+    border: 1px solid var(--lime);
+    border-radius: 99px;
+    background: transparent;
+    color: var(--lime);
+    font-size: 11px;
+    font-weight: 800;
+    transition: .2s;
+}
+
+.nav-resume:hover {
+    background: var(--lime);
+    color: #11150b;
+}
+
 .menu-toggle {
     display: none;
     color: white;
@@ -279,6 +298,24 @@ body:before {
     border: 1px solid var(--line);
     background: #ffffff06;
     color: #eee
+}
+
+.button-resume {
+    border: 1px solid var(--lime);
+    background: #c7f36b0a;
+    color: var(--lime);
+    font-weight: 700;
+    gap: 9px;
+    box-shadow: 0 0 15px #c7f36b0d;
+    transition: all .3s ease;
+}
+
+.button-resume:hover {
+    transform: translateY(-5px);
+    background: var(--lime);
+    color: #11150b;
+    border-color: var(--lime);
+    box-shadow: 0 5px 25px #c7f36b35;
 }
 
 .hero-meta {
@@ -1295,6 +1332,19 @@ body:before {
         white-space: nowrap;
         font-size: 9px;
         padding: 9px 10px;
+    }
+
+    .nav-resume {
+        flex-shrink: 0;
+        white-space: nowrap;
+        font-size: 9px;
+        padding: 8px 9px;
+        gap: 5px;
+    }
+
+    .nav-resume svg {
+        width: 12px;
+        height: 12px;
     }
 
     .menu-toggle {

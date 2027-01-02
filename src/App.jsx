@@ -27,7 +27,8 @@ import {
     Globe2,
     Terminal,
     Layers3,
-    Sparkles
+    Sparkles,
+    Download
 } from 'lucide-react';
 
 const Scene = lazy(() => import('./components/Scene.jsx'));
@@ -1402,6 +1403,17 @@ export default function App() {
                                 >
                                     Get to know me <ArrowDown size={15} />
                                 </MagneticButton>
+
+
+
+                                <MagneticButton
+                                    className="button button-resume magnetic-button"
+                                    href={`${import.meta.env.BASE_URL}Ghulam_Mustafa_Malik_Resume.pdf`}
+                                >
+                                    Download Resume <Download size={16} />
+                                </MagneticButton>
+
+
                             </m.div>
 
                             <m.div
