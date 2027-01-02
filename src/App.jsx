@@ -6,7 +6,9 @@ import {
     m,
     AnimatePresence,
     useMotionValue,
-    useSpring
+    useSpring,
+    useScroll,
+    useTransform
 } from 'framer-motion';
 
 import {
@@ -1317,6 +1319,26 @@ export default function App() {
         }
     };
 
+    const heroRef = useRef(null);
+    const { scrollYProgress } = useScroll({
+        target: heroRef,
+        offset: ['start start', 'end start']
+    });
+
+    const sceneY = useTransform(
+        scrollYProgress,
+        [0, 1],
+        [0, 100]
+    );
+
+    const sceneRotate = useTransform(
+        scrollYProgress,
+        [0, 1],
+        [0, 12]
+    );
+
+
+
 
     return (
         <LazyMotion features={domAnimation}>
@@ -1336,7 +1358,11 @@ export default function App() {
 
                 <div className="ambient ambient-one" /><div className="ambient ambient-two" /><Navbar /><main>
 
-                    <section className="hero page-wrap" id="home">
+                    <section
+                        ref={heroRef}
+                        className="hero page-wrap"
+                        id="home"
+                    >
 
                         <div className="hero-copy">
 
@@ -1438,7 +1464,15 @@ export default function App() {
                                 INTERACTIVE OBJECT <span>✳</span>
                             </div>
 
-                            <LazyScene />
+                            <m.div
+                                style={{
+                                    y: sceneY,
+                                    rotate: sceneRotate
+                                }}
+                                className="scene-scroll-effect"
+                            >
+                                <LazyScene />
+                            </m.div>
 
                             <m.div
                                 className="hero-avatar-tilt"
